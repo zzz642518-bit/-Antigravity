@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>星旅大冒险：像素传说</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell" class="game-shell">
+    <!-- Top HUD Bar (shown during gameplay / pause) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-live="polite">
+      <div class="hud-stats">
+        <div class="hud-pill">
+          <span class="hud-label" data-i18n="hudScoreLabel">分数</span>
+          <span id="hud-score" class="hud-value">000000</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-icon coin-dot" aria-hidden="true"></span>
+          <span class="hud-label" data-i18n="hudCoinsLabel">金币</span>
+          <span id="hud-coins" class="hud-value">00</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label" data-i18n="hudHpLabel">生命值</span>
+          <span id="hud-hearts" class="hud-hearts" aria-label="HP"></span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label" data-i18n="hudLivesLabel">剩余生命</span>
+          <span id="hud-lives" class="hud-value">×3</span>
+        </div>
+        <div class="hud-pill hud-level-pill">
+          <span class="hud-label" data-i18n="hudLevelLabel">关卡</span>
+          <span id="hud-level" class="hud-value">1-1</span>
+        </div>
+        <div id="hud-buff-pill" class="hud-pill hud-buff hidden">
+          <span id="hud-buff-text" class="hud-value"></span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-hud-lang" class="pixel-btn btn-mini" type="button" data-i18n="btnLangShort">한/中</button>
+        <button id="btn-hud-bgm" class="pixel-btn btn-mini" type="button" data-i18n="btnMusicOn">音乐:开</button>
+        <button id="btn-hud-sfx" class="pixel-btn btn-mini" type="button" data-i18n="btnSfxOn">音效:开</button>
+        <button id="btn-hud-full" class="pixel-btn btn-mini" type="button" data-i18n="btnFullscreen">全屏</button>
+        <button id="btn-hud-pause" class="pixel-btn btn-mini btn-warn" type="button" data-i18n="btnPause">暂停</button>
+      </div>
+    </header>
+
+    <!-- Main Viewport Container -->
+    <main class="viewport-wrap">
+      <canvas id="game-canvas" width="480" height="270"></canvas>
+
+      <!-- Touch Controls for Mobile / Tablet -->
+      <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+        <div class="touch-left-group">
+          <button id="touch-left" class="touch-btn" type="button" aria-label="Left">◀</button>
+          <button id="touch-right" class="touch-btn" type="button" aria-label="Right">▶</button>
+          <button id="touch-down" class="touch-btn touch-down" type="button" aria-label="Down">▼</button>
+        </div>
+        <div class="touch-right-group">
+          <button id="touch-jump" class="touch-btn touch-jump" type="button" data-i18n="touchJump">跳跃</button>
+        </div>
+      </div>
+
+      <!-- 1. Start / Main Menu Overlay -->
+      <section id="screen-menu" class="overlay-screen">
+        <div class="pixel-panel menu-panel">
+          <div class="menu-top-bar">
+            <div class="lang-switch-group" role="group" aria-label="Language Switch">
+              <span class="lang-label" data-i18n="labelLanguage">语言</span>
+              <button id="btn-lang-zh" class="pixel-btn btn-lang active" type="button">中文</button>
+              <button id="btn-lang-ko" class="pixel-btn btn-lang" type="button">한국어</button>
+            </div>
+            <div class="quick-toggles">
+              <button id="btn-menu-bgm" class="pixel-btn btn-mini" type="button" data-i18n="btnMusicOn">音乐:开</button>
+              <button id="btn-menu-sfx" class="pixel-btn btn-mini" type="button" data-i18n="btnSfxOn">音效:开</button>
+              <button id="btn-menu-full" class="pixel-btn btn-mini" type="button" data-i18n="btnFullscreen">全屏</button>
+            </div>
+          </div>
+
+          <div class="title-banner">
+            <div class="title-badge" data-i18n="gameSubtitle">经典复古横版跳跃闯关</div>
+            <h1 class="game-title" data-i18n="gameTitle">星旅大冒险：像素传说</h1>
+            <p class="game-tagline" data-i18n="gameTagline">扮演星旅少年波波，跨越五大奇幻世界，收集星辉金币，击败暗影军团！</p>
+          </div>
+
+          <div class="menu-meta">
+            <div class="meta-chip">
+              <span data-i18n="bestScoreLabel">最高分数</span>:
+              <strong id="menu-best-score">000000</strong>
+            </div>
+            <div class="meta-chip">
+              <span data-i18n="clearedCountLabel">通关进度</span>:
+              <strong id="menu-cleared-count">0 / 5</strong>
+            </div>
+          </div>
+
+          <div class="menu-buttons">
+            <button id="btn-start-game" class="pixel-btn btn-primary btn-lg" type="button" data-i18n="btnStartGame">开始游戏</button>
+            <button id="btn-level-select" class="pixel-btn btn-secondary btn-lg" type="button" data-i18n="btnLevelSelect">选择关卡</button>
+            <button id="btn-guide" class="pixel-btn btn-neutral" type="button" data-i18n="btnGuide">操作与道具说明</button>
+          </div>
+
+          <div class="menu-controls-hint" data-i18n="menuControlsHint">
+            操作提示：A / D 或 ← / → 移动，空格 / W / ↑ 跳跃，↓ / S 进入隐藏管道，ESC 暂停
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Level Select Overlay -->
+      <section id="screen-levels" class="overlay-screen hidden">
+        <div class="pixel-panel wide-panel">
+          <div class="panel-header">
+            <h2 data-i18n="levelSelectTitle">选择关卡</h2>
+            <p class="panel-sub" data-i18n="levelSelectSub">五大主题世界已全部开放，点击任意关卡立即出发！</p>
+          </div>
+          <div id="level-grid" class="level-grid"></div>
+          <div class="panel-footer">
+            <button id="btn-levels-back" class="pixel-btn btn-neutral" type="button" data-i18n="btnBackMenu">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Controls & Items Guide Overlay -->
+      <section id="screen-guide" class="overlay-screen hidden">
+        <div class="pixel-panel wide-panel guide-panel">
+          <div class="panel-header">
+            <h2 data-i18n="guideTitle">操作与冒险指南</h2>
+          </div>
+          <div class="guide-columns">
+            <div class="guide-box">
+              <h3 data-i18n="guideControlsHeader">按键操作</h3>
+              <ul class="guide-list">
+                <li data-i18n="guideCtrlMove">A / D 或 ← / → ：左右奔跑与急停</li>
+                <li data-i18n="guideCtrlJump">空格 / W / ↑ ：跳跃（长按跳得更高）</li>
+                <li data-i18n="guideCtrlPipe">S / ↓ ：站在带箭头管道上进入隐藏密室</li>
+                <li data-i18n="guideCtrlPause">ESC / P ：暂停与继续游戏</li>
+              </ul>
+              <h3 data-i18n="guideMissionHeader">闯关任务</h3>
+              <p class="guide-mission" data-i18n="guideMissionText">
+                从起点出发，跳跃跨越障碍并踩踏普通敌人；顶开问号砖块与隐藏砖块获取宝物，点亮检查点，最终抵达关卡终点旗帜！带尖刺或火焰的敌人不可踩踏，请注意躲避。
+              </p>
+            </div>
+            <div class="guide-box">
+              <h3 data-i18n="guideItemsHeader">道具与机关</h3>
+              <ul class="guide-list">
+                <li data-i18n="guideItemCoin">金币：+50 分，每集齐 100 枚额外获得 1 条生命</li>
+                <li data-i18n="guideItemHeart">红心果：恢复 1 点生命值（满血时 +150 分）</li>
+                <li data-i18n="guideItemStar">星辉无敌：8 秒内免疫伤害并直接撞飞敌人</li>
+                <li data-i18n="guideItemClover">幸运四叶草：剩余生命 +1</li>
+                <li data-i18n="guideItemGem">秘宝钻石：隐藏区域稀有奖励，+500 分</li>
+                <li data-i18n="guideItemWorld">弹跳垫 / 移动平台 / 隐藏砖块：灵活利用到达高处秘宝</li>
+              </ul>
+            </div>
+          </div>
+          <div class="panel-footer">
+            <button id="btn-guide-back" class="pixel-btn btn-primary" type="button" data-i18n="btnBackMenu">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Pause Overlay -->
+      <section id="screen-pause" class="overlay-screen hidden">
+        <div class="pixel-panel compact-panel">
+          <h2 data-i18n="pauseTitle">游戏暂停</h2>
+          <p id="pause-level-name" class="panel-sub"></p>
+          <div class="inline-settings">
+            <button id="btn-pause-lang-zh" class="pixel-btn btn-lang" type="button">中文</button>
+            <button id="btn-pause-lang-ko" class="pixel-btn btn-lang" type="button">한국어</button>
+            <button id="btn-pause-bgm" class="pixel-btn btn-mini" type="button" data-i18n="btnMusicOn">音乐:开</button>
+            <button id="btn-pause-sfx" class="pixel-btn btn-mini" type="button" data-i18n="btnSfxOn">音效:开</button>
+            <button id="btn-pause-full" class="pixel-btn btn-mini" type="button" data-i18n="btnFullscreen">全屏</button>
+          </div>
+          <div class="stack-buttons">
+            <button id="btn-resume" class="pixel-btn btn-primary" type="button" data-i18n="btnResume">继续游戏</button>
+            <button id="btn-pause-restart" class="pixel-btn btn-secondary" type="button" data-i18n="btnRestartLevel">重玩本关</button>
+            <button id="btn-pause-levels" class="pixel-btn btn-neutral" type="button" data-i18n="btnLevelSelect">选择关卡</button>
+            <button id="btn-pause-menu" class="pixel-btn btn-danger" type="button" data-i18n="btnBackMenu">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Level Clear Overlay (Levels 1-4) -->
+      <section id="screen-clear" class="overlay-screen hidden">
+        <div class="pixel-panel compact-panel">
+          <div class="status-badge badge-win" data-i18n="clearBadge">区域突破</div>
+          <h2 data-i18n="clearTitle">关卡通关！</h2>
+          <p id="clear-level-name" class="panel-sub"></p>
+          <div class="result-stats">
+            <div class="stat-row"><span data-i18n="statScore">当前分数</span><strong id="clear-score">0</strong></div>
+            <div class="stat-row"><span data-i18n="statCoins">收集金币</span><strong id="clear-coins">0</strong></div>
+            <div class="stat-row"><span data-i18n="statBonus">通关奖励</span><strong id="clear-bonus">+0</strong></div>
+          </div>
+          <div class="stack-buttons">
+            <button id="btn-next-level" class="pixel-btn btn-primary btn-lg" type="button" data-i18n="btnNextLevel">进入下一关</button>
+            <button id="btn-clear-replay" class="pixel-btn btn-secondary" type="button" data-i18n="btnRestartLevel">重玩本关</button>
+            <button id="btn-clear-menu" class="pixel-btn btn-neutral" type="button" data-i18n="btnBackMenu">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Game Over Overlay -->
+      <section id="screen-gameover" class="overlay-screen hidden">
+        <div class="pixel-panel compact-panel">
+          <div class="status-badge badge-lose" data-i18n="gameoverBadge">冒险受挫</div>
+          <h2 data-i18n="gameoverTitle">游戏失败</h2>
+          <p class="panel-sub" data-i18n="gameoverDesc">剩余生命已耗尽，别灰心，再试一次吧！</p>
+          <div class="result-stats">
+            <div class="stat-row"><span data-i18n="statGameOverScore">最终分数</span><strong id="over-score">0</strong></div>
+            <div class="stat-row"><span data-i18n="statCoins">收集金币</span><strong id="over-coins">0</strong></div>
+            <div class="stat-row"><span data-i18n="bestScoreLabel">最高分数</span><strong id="over-best">0</strong></div>
+          </div>
+          <div class="stack-buttons">
+            <button id="btn-retry-level" class="pixel-btn btn-primary btn-lg" type="button" data-i18n="btnRestartLevel">重玩本关</button>
+            <button id="btn-restart-campaign" class="pixel-btn btn-secondary" type="button" data-i18n="btnRestartGame">从头开始</button>
+            <button id="btn-over-menu" class="pixel-btn btn-neutral" type="button" data-i18n="btnBackMenu">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Final Victory Overlay (After Level 5) -->
+      <section id="screen-victory" class="overlay-screen hidden">
+        <div class="pixel-panel compact-panel victory-panel">
+          <div class="status-badge badge-gold" data-i18n="victoryBadge">传说诞生</div>
+          <h2 data-i18n="victoryTitle">恭喜全部通关！</h2>
+          <p class="panel-sub" data-i18n="victoryDesc">你成功击败了暗影要塞守卫，夺回了失落的星辉王冠，让五大世界重归和平与光明！</p>
+          <div class="result-stats">
+            <div class="stat-row"><span data-i18n="statFinalScore">通关总分</span><strong id="win-score">0</strong></div>
+            <div class="stat-row"><span data-i18n="statCoins">收集金币</span><strong id="win-coins">0</strong></div>
+            <div class="stat-row"><span data-i18n="statLivesLeft">剩余生命</span><strong id="win-lives">0</strong></div>
+            <div class="stat-row"><span data-i18n="statRank">冒险评级</span><strong id="win-rank">S</strong></div>
+          </div>
+          <div class="stack-buttons">
+            <button id="btn-win-replay" class="pixel-btn btn-primary btn-lg" type="button" data-i18n="btnPlayAgain">重新开始冒险</button>
+            <button id="btn-win-levels" class="pixel-btn btn-secondary" type="button" data-i18n="btnLevelSelect">选择关卡</button>
+            <button id="btn-win-menu" class="pixel-btn btn-neutral" type="button" data-i18n="btnBackMenu">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts loaded in classic order so file:// works completely offline without CORS errors -->
+  <script src="assets/i18n.js"></script>
+  <script src="assets/audio.js"></script>
+  <script src="assets/sprites.js"></script>
+  <script src="assets/levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
